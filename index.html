@@ -80,8 +80,8 @@ function login(cad) {
   auth = ''; D = null; guardar(''); document.body.className = 'fora';
   const abas = c => `<div class="abas ov" style="left:39.21%;top:46.92%;width:21.63%;height:5.47%"><button class="t ${cad ? '' : 'on'}" onclick="login()">👤 Entrar</button><button class="t ${cad ? 'on' : ''}" onclick="login(true)">➕ Cadastrar</button></div>`;
   $('app').innerHTML = `<div class="cena"><div class="form"><h2>Qualificação de Fornecedores</h2>${cad
-    ? `<div class="pnl ov" style="left:38.12%;top:46.10%;width:23.92%;height:38.30%"><div class="abas">${abas().replace(/ ov"[^>]*>/, '">')}</div>${campo('ccnpj', '🏢 CNPJ')}${campo('crazao', '📋 Razão social')}${campo('cmail', '✉ E-mail', 'email')}<button class="go" onclick="call('cadastro',{cnpj:$('ccnpj').value,razao:$('crazao').value,email:$('cmail').value})">Cadastrar e receber senha</button></div>`
-    : `${abas()}<input id="login" class="ov" style="left:39.21%;top:54.60%;width:21.57%;height:5.12%" placeholder="✉  E-mail ou CNPJ" aria-label="E-mail ou CNPJ"><input id="senha" type="password" class="ov" style="left:39.21%;top:60.88%;width:21.57%;height:5.12%" placeholder="🔒  Senha" aria-label="Senha">
+    ? `<div class="pnl ov" style="left:38.12%;top:46.10%;width:23.92%;height:38.30%"><div class="abas">${abas().replace(/ ov"[^>]*>/, '">')}</div><p style="margin:0;color:#fff;font-size:.95em">Fornecedores não usam usuário e senha: o acesso é pelo <b>link exclusivo enviado por e-mail</b>. Não encontrou o e-mail? Informe o CNPJ e reenviamos o link.</p>${campo('ccnpj', '🏢 CNPJ')}<button class="go" onclick="call('reenviar',{cnpj:$('ccnpj').value})">🔗 Reenviar meu link</button></div>`
+    : `${abas()}<input id="login" class="ov" style="left:39.21%;top:54.60%;width:21.57%;height:5.12%" placeholder="✉  E-mail" aria-label="E-mail"><input id="senha" type="password" class="ov" style="left:39.21%;top:60.88%;width:21.57%;height:5.12%" placeholder="🔒  Senha" aria-label="Senha">
        <input id="manter" type="checkbox" class="ov" style="left:39.32%;top:67.64%;width:1.26%;height:2.56%" aria-label="Manter conectado"><label for="manter" class="ov" style="left:39.32%;top:67.64%;width:8.79%;height:2.56%">Manter conectado</label>
        <button class="go ov" style="left:39.21%;top:71.83%;width:21.63%;height:5.82%" onclick="entrar()">➜ Entrar</button><a href="#" class="esq ov" style="left:44.78%;top:80.09%;width:10.43%;height:3.14%" onclick="esqueci();return false">❓ Esqueceu sua senha?</a>`}</div></div>`;
   if (!cad) $('senha').onkeydown = e => { if (e.key === 'Enter') entrar(); };
@@ -90,7 +90,7 @@ const entrar = () => {
   const manter = $('manter').checked;
   call('login', { ...val('login', 'senha'), manter }, r => { auth = r.sid; guardar(auth, manter); load(); });
 };
-const esqueci = () => $('login').value ? call('esqueci', val('login')) : msg('Digite seu e-mail ou CNPJ no primeiro campo.');
+const esqueci = () => $('login').value ? call('esqueci', val('login')) : msg('Digite seu e-mail no primeiro campo.');
 const sair = () => { link = false; login(); };
 const trocar = () => call('senha', val('atual', 'nova'), r => { sair(); msg(r.aviso); });
 const senhaForm = () => sec('🔑 Alterar senha', `${campo('atual', 'Senha atual', 'password')}${campo('nova', 'Nova senha', 'password')}<button onclick="trocar()">Alterar senha</button>`);
@@ -112,8 +112,8 @@ const TELAS = {
   Fornecedores() {
     return sec('Consultar', `<select onchange="abrir(this.value)" aria-label="Fornecedor"><option value="">Escolha um fornecedor</option>${opts(D.lista.map(f => [f.cnpj, f.razao]))}</select>`) + '<div id="det"></div>' +
       sec('Cadastrar ou editar', `${campo('cnpj', 'CNPJ')}${campo('razao', 'Razão social')}${campo('fmail', 'E-mail', 'email')}<p>
-      ${[['MAT', 'Materiais'], ['MED', 'Medicamentos'], ['CTR', 'Controlados']].map(([v, t]) => `<label><input type="checkbox" class="cat" value="${v}">${t}</label> `).join('')}</p>
-      <p>Documentos dispensados (Ctrl para vários)</p><select id="disp" multiple size="6">${opts(D.tipos)}</select>${campo('motivo', 'Motivo da dispensa')}<button onclick="salvar()">Salvar fornecedor</button>`);
+      ${[['GER', 'Geral'], ['MAT', 'Materiais hospitalares'], ['MED', 'Medicamentos'], ['CTR', 'Controlados']].map(([v, t]) => `<label><input type="checkbox" class="cat" value="${v}">${t}</label> `).join('')}</p>
+      <p><small>Geral: documentação básica · Materiais: básica + alvarás · Medicamentos: básica + alvarás + certidões · Controlados: + Autorização Especial. O termo e o link de acesso são enviados por e-mail ao salvar um fornecedor novo.</small></p><p>Documentos dispensados (Ctrl para vários)</p><select id="disp" multiple size="6">${opts(D.tipos)}</select>${campo('motivo', 'Motivo da dispensa')}<button onclick="salvar()">Salvar fornecedor</button>`);
   },
   Ocorrências() {
     return sec('Registrar ocorrência', `<select id="ocn" aria-label="Fornecedor">${opts(D.lista.map(f => [f.cnpj, f.razao]))}</select>${campo('data', 'Data', 'date')}
@@ -145,7 +145,7 @@ const TELAS = {
 function render() {
   document.body.className = '';
   if (D.papel === 'fornecedor' && !D.termoOk) {
-    $('app').innerHTML = `<header><h1>${h(D.lista[0].razao)}</h1><button onclick="sair()">Sair</button></header><main>${sec('📜 Termo de ciência e compromisso de compliance', `<p>${h(D.termo.entidade)}. Leia até o final para liberar o aceite.</p>
+    $('app').innerHTML = `<header><h1>${h(D.lista[0].razao)}</h1></header><main>${sec('📜 Termo de ciência e compromisso de compliance', `<p>${h(D.termo.entidade)}. Leia até o final para liberar o aceite.</p>
       <div id="tx" onscroll="lido()" style="height:50vh;overflow:auto;border:1px solid var(--l);padding:10px;border-radius:8px">${D.termo.itens.map(([t, c], i) => `<h3>${i + 1}. ${h(t)}</h3><p>${h(c)}</p>`).join('')}</div>
       <p><label><input type="checkbox" id="ok" disabled> Li e concordo com o Termo, na condição de representante legal ou responsável autorizado.</label></p>${campo('anome', 'Nome completo')}${campo('acargo', 'Cargo')}<button onclick="aceitar()">Aceitar termo</button>`)}</main>`;
     lido();
@@ -153,7 +153,7 @@ function render() {
   }
   if (D.papel === 'fornecedor') {
     const f = D.lista[0];
-    $('app').innerHTML = `<header><h1>${h(f.razao)}</h1><button onclick="sair()">Sair</button></header><main>${sec('Seus documentos', docs(f))}${sec('📤 Enviar documento', upload())}${senhaForm()}</main>`;
+    $('app').innerHTML = `<header><h1>${h(f.razao)}</h1></header><main>${sec('Seus documentos', docs(f))}${sec('📤 Enviar documento', upload())}</main>`;
     return;
   }
   const abas = D.papel === 'admin' ? Object.keys(TELAS) : ['Ocorrências', 'Conta'];
@@ -173,13 +173,14 @@ function exportar() {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'aceites-termo-compliance.csv'; a.click();
 }
+const copiar = () => { const f = D.lista.find(x => x.cnpj === sel); navigator.clipboard.writeText(f.link).then(() => msg('Link copiado.'), () => msg(f.link)); };
 const ir = a => { aba = a; sel = ''; render(); };
 function abrir(c) {
   if (aba !== 'Fornecedores') { aba = 'Fornecedores'; render(); }
   const f = D.lista.find(x => x.cnpj === c);
   if (!f) return;
   sel = c;
-  $('det').innerHTML = sec(`${h(f.razao)} (${h(c)})`, `${docs(f)}${upload()}<button onclick="corrigir()">Corrigir validade</button><button onclick="call('cobrar',{cnpj:sel})">Cobrar por e-mail</button>`);
+  $('det').innerHTML = sec(`${h(f.razao)} (${h(c)})`, `${docs(f)}${upload()}<button onclick="corrigir()">Corrigir validade</button><button onclick="call('cobrar',{cnpj:sel})">Cobrar por e-mail</button><button onclick="call('cobrar',{cnpj:sel,modo:'inicial'})">Reenviar termo e link</button><button onclick="copiar()">Copiar link do fornecedor</button>`);
   $('cnpj').value = c; $('razao').value = f.razao; $('fmail').value = f.email; $('motivo').value = f.motivo;
   document.querySelectorAll('.cat').forEach(x => x.checked = f.categorias.split(',').includes(x.value));
   [...$('disp').options].forEach(o => o.selected = f.dispensas.split(',').includes(o.value));
